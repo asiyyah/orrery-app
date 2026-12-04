@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Network · Orrery</title>
+<meta name="description" content="Orrery prototype: see which routes are late, why, and what it means for each container. Fictional co-op, invented data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='11' fill='none' stroke='%2317181a' stroke-width='1.6'/%3E%3Ccircle cx='13' cy='13' r='3.6' fill='%2317181a'/%3E%3Ccircle cx='21.2' cy='5.8' r='2.2' fill='%23c98a12'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>/*CSS*/</style>
+</head>
+<body>
+<!--SPRITE-->
+<a class="skip" href="#view">Skip to content</a>
+<div id="app">
+<header class="top">
+  <a class="wm" href="#/network" aria-label="Orrery, network overview"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="13" cy="13" r="3.6" fill="currentColor"/><circle cx="21.2" cy="5.8" r="2.2" fill="#c98a12"/></svg>Orrery</a>
+  <nav aria-label="Breadcrumb"><ol class="crumbs" id="crumbs"></ol></nav>
+  <span class="grow"></span>
+  <span class="scope">Showing 10 of 40 ports · 6 of ~600 routes</span>
+  <form class="find" id="top-find" data-act="find" role="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Find a container</label><input id="q" name="q" placeholder="Find a container number…" autocomplete="off" spellcheck="false"></form>
+</header>
+<main id="view" tabindex="-1"></main>
+</div>
+<div class="proto"><div class="menu" id="proto-menu" hidden></div><button id="proto-btn" aria-expanded="false" aria-controls="proto-menu"><span class="dot"></span>Prototype · <span id="proto-label"></span></button></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<script>/*JS*/</script>
+</body>
+</html>
