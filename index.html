@@ -106,9 +106,12 @@ svg.net .route:hover .vis,svg.net .route:focus-visible .vis{stroke-width:var(--h
 .hold .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2s var(--ease-out) infinite;opacity:0}
 .hold:focus-visible .hold-hit{stroke:var(--text);stroke-width:2}
 @keyframes pulse{0%{transform:scale(.8);opacity:.45}100%{transform:scale(2.4);opacity:0}}
-.callout{opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,calc(-100% - 22px)) scale(.97);transform-origin:50% 100%;
+.callout{opacity:0;visibility:hidden;pointer-events:none;transform:scale(.97);
   transition:opacity 150ms var(--ease-out),transform 150ms var(--ease-out),visibility 0s linear 150ms;z-index:5}
-.callout.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,calc(-100% - 22px));transition-delay:0s}
+.callout.show{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:0s}
+svg.net.v .route path,svg.net.m .route path{vector-effect:non-scaling-stroke}
+svg.net.v .lbl{font-size:14px}svg.net.v .lbl.hot{font-size:15px}
+svg.net.m .lbl{font-size:34px}svg.net.m .lbl.hot{font-size:36px}
 .callout{position:absolute;width:292px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:0 12px 28px -16px rgba(0,0,0,.3)}
 .callout .t{display:flex;gap:8px;align-items:center;font-size:12px}
 .callout .t b{font-family:var(--mono);font-weight:500}
@@ -258,9 +261,6 @@ a.ritem:hover .nm{text-decoration:underline}
   .top .scope,.top .grow{display:none}
   .top .find{order:5;width:100%}.top .find input{width:100%}
   .find input{font-size:16px}
-  .netscroll{overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
-  .netscroll::-webkit-scrollbar{display:none}
-  .netscroll svg.net{min-width:720px}
   .swipe{display:block;font-size:12px;color:var(--muted);margin:0 0 8px}
   .crumbs li:not(:last-child){display:none}
   main{padding:20px 16px 88px}
@@ -268,8 +268,7 @@ a.ritem:hover .nm{text-decoration:underline}
   .sum{text-align:left}
   .grid{grid-template-columns:minmax(0,1fr)}
   .card{padding:16px}
-  .callout{position:static;width:auto;margin-top:8px;box-shadow:none;transform:none;display:none}
-  .callout.show{display:block;transform:none}
+  .callout{width:min(292px,100%)}
   .legend .hint{display:none}
   .axis{display:none}
   .trip{grid-template-columns:minmax(0,1fr);gap:12px}
@@ -470,44 +469,44 @@ function findTrip(id){ if(TRIPS[id]) return {id,...TRIPS[id]}; const code=id.spl
 
 /* ---------- network drawing ---------- */
 function routeStyle(s){ if(s==='on') return {w:2,glow:0,dash:''}; if(s==='nd') return {w:4,glow:0,dash:'5 5'}; return {w:5,glow:14,dash:''}; }
-function drawDiagram(){
-  const st=S().status; let g='';
-    const order=ROUTE_ORDER.slice().sort((a,b)=>(st[a]==='on'?0:1)-(st[b]==='on'?0:1));
-  for(const code of order){ const r=ROUTES[code], s=st[code], y=routeStyle(s), c=COL[s];
-    g+=`<g class="route" data-route="${code}" tabindex="0" role="link" aria-label="${code}, ${esc(r.name)}: ${ST[s][0].toLowerCase()}. Open the route." style="--hw:${s==='on'?3.5:6.5}">
-      <path class="hit" d="${r.d}"/><path class="ring" d="${r.d}"/>
-      ${y.glow?`<path d="${r.d}" stroke="${c}" stroke-opacity=".18" stroke-width="${y.glow}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}
-      <path class="vis" d="${r.d}" stroke="${c}" stroke-width="${y.w}" ${y.dash?`stroke-dasharray="${y.dash}"`:''} fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`; }
-  g+=`<g fill="#fff" stroke="#17181a" stroke-width="1.5" pointer-events="none">`+ROUTE_ORDER.flatMap(c=>ROUTES[c].dots.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.5"/>`)).join('')+`<circle cx="552.5" cy="242.5" r="13" stroke-width="2"/></g>`;
-  const L={SHA:[15,442],NGB:[111,442],SIN:[232,438],CMB:[324,383],JEA:[528,212],PSD:[687,430],ALG:[785,430],ANT:[900,331],RTM:[803,253],HAM:[909,172]};
-  const hot=new Set(S().problems);
-  g+=Object.entries(L).map(([p,[x,y]])=>`<text class="lbl${hot.has(p)?' hot':''}" x="${x}" y="${y}">${portName(p)}</text>`).join('');
-  g+=marker(S().marker,{CMB:[392,407],PSD:[710,403]});
-  return `<svg class="net" viewBox="0 150 968 420" role="group" aria-label="Network diagram of the main Asia–Europe routes">${g}</svg>`;
-}
-function drawMap(){
-  const st=S().status; let g=`<path d="${GEO.dots}" stroke="#dededa" stroke-width="3.4" stroke-linecap="round" fill="none"/>`;
-  const order=ROUTE_ORDER.slice().sort((a,b)=>(st[a]==='on'?0:1)-(st[b]==='on'?0:1));
-  for(const code of order){ const d=GEO.lanes[code], s=st[code], y=routeStyle(s), c=COL[s];
+const PH=matchMedia('(max-width:900px)');
+function routeGroups(dOf,st){ const order=ROUTE_ORDER.slice().sort((a,b)=>(st[a]==='on'?0:1)-(st[b]==='on'?0:1)); let g='';
+  for(const code of order){ const d=dOf(code), s=st[code], y=routeStyle(s), c=COL[s];
     g+=`<g class="route" data-route="${code}" tabindex="0" role="link" aria-label="${code}, ${esc(ROUTES[code].name)}: ${ST[s][0].toLowerCase()}. Open the route." style="--hw:${s==='on'?3.5:6.5}">
       <path class="hit" d="${d}"/><path class="ring" d="${d}"/>
       ${y.glow?`<path d="${d}" stroke="${c}" stroke-opacity=".18" stroke-width="${y.glow}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}
       <path class="vis" d="${d}" stroke="${c}" stroke-width="${y.w}" ${y.dash?`stroke-dasharray="${y.dash}"`:''} fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`; }
-  const P=GEO.ports, off={SHA:[-62,-4],NGB:[-48,14],SIN:[-20,22],CMB:[-58,18],JEA:[-66,8],PSD:[-30,-12],ALG:[-10,22],RTM:[-72,-2],ANT:[-14,22],HAM:[8,-8]};
-  g+=Object.keys(P).map(k=>`<circle cx="${P[k][0]}" cy="${P[k][1]}" r="4" fill="#fff" stroke="#17181a" stroke-width="1.5" pointer-events="none"/><text class="lbl${S().problems.includes(k)?' hot':''}" x="${P[k][0]+off[k][0]}" y="${P[k][1]+off[k][1]}">${portName(k)}</text>`).join('');
-  g+=marker(S().marker,{CMB:[P.CMB[0],P.CMB[1]],PSD:[P.PSD[0],P.PSD[1]]});
-  return `<svg class="net" viewBox="0 0 968 640" role="group" aria-label="Map of the main Asia–Europe routes">${g}</svg>`;
+  return g; }
+function drawDiagram(){
+  const st=S().status, hot=new Set(S().problems), v=PH.matches;
+  /* phones: the same diagram turned vertical (Shanghai top, Hamburg bottom), y squeezed to 75% */
+  const T=v?(x,y)=>[y,x*.75]:(x,y)=>[x,y];
+  let g=v?`<g transform="matrix(0 .75 1 0 0 0)">${routeGroups(c=>ROUTES[c].d,st)}</g>`:routeGroups(c=>ROUTES[c].d,st);
+  g+=`<g fill="#fff" stroke="#17181a" stroke-width="1.5" pointer-events="none">`+ROUTE_ORDER.flatMap(c=>ROUTES[c].dots.map(([x,y])=>{const [a,b]=T(x,y); return `<circle cx="${a}" cy="${b}" r="3.5"/>`;})).join('')+(()=>{const [a,b]=T(552.5,242.5); return `<circle cx="${a}" cy="${b}" r="13" stroke-width="2"/>`;})()+`</g>`;
+  const L=v?{SHA:[428,34,'start'],NGB:[428,101,'start'],SIN:[428,199,'start'],CMB:[428,297,'start'],JEA:[222,418,'end'],PSD:[428,537,'start'],ALG:[428,612,'start'],RTM:[250,642,'middle'],ANT:[330,686,'middle'],HAM:[204,720,'start']}
+    :{SHA:[15,442],NGB:[111,442],SIN:[232,438],CMB:[324,383],JEA:[528,212],PSD:[687,430],ALG:[785,430],ANT:[900,331],RTM:[803,253],HAM:[909,172]};
+  g+=Object.entries(L).map(([p,[x,y,a]])=>`<text class="lbl${hot.has(p)?' hot':''}" x="${x}" y="${y}"${a?` text-anchor="${a}"`:''}>${portName(p)}</text>`).join('');
+  const mp={CMB:T(392,407),PSD:T(710,403)};
+  g+=marker(S().marker,mp,1);
+  return `<svg class="net${v?' v':''}" viewBox="${v?'156 8 350 722':'0 150 968 420'}" role="group" aria-label="Network diagram of the main Asia–Europe routes">${g}</svg>`;
 }
-function marker(m,pos){ if(!m) return ''; const [x,y]=pos[m.port], c=COL[m.kind], name=portName(m.port);
-  const shape=m.kind==='late'?`<path d="M${x} ${y-7}L${x+6.5} ${y+5}H${x-6.5}Z" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`
-    :`<path d="M${x} ${y-8}L${x+8} ${y}L${x} ${y+8}L${x-8} ${y}Z" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+function drawMap(){
+  const st=S().status, v=PH.matches, k=v?2.4:1, P=GEO.ports;
+  let g=`<path d="${GEO.dots}" stroke="#dededa" stroke-width="${v?6:3.4}" stroke-linecap="round" fill="none"/>`+routeGroups(c=>GEO.lanes[c],st);
+  const lab=v?{SHA:[915,236,'end'],SIN:[814,500,'middle'],CMB:[649,458,'middle'],JEA:[477,250,'middle'],PSD:[320,208,'middle'],ALG:[50,256,'start'],RTM:[200,104,'start']}
+    :Object.fromEntries(Object.entries({SHA:[-62,-4],NGB:[-48,14],SIN:[-20,22],CMB:[-58,18],JEA:[-66,8],PSD:[-30,-12],ALG:[-10,22],RTM:[-72,-2],ANT:[-14,22],HAM:[8,-8]}).map(([p,[dx,dy]])=>[p,[P[p][0]+dx,P[p][1]+dy]]));
+  g+=Object.keys(P).map(p=>`<circle cx="${P[p][0]}" cy="${P[p][1]}" r="${4*k}" fill="#fff" stroke="#17181a" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('');
+  g+=Object.entries(lab).map(([p,[x,y,a]])=>`<text class="lbl${S().problems.includes(p)?' hot':''}" x="${x}" y="${y}"${a?` text-anchor="${a}"`:''}>${portName(p)}</text>`).join('');
+  g+=marker(S().marker,{CMB:P.CMB,PSD:P.PSD},k);
+  return `<svg class="net${v?' m':''}" viewBox="${v?'30 40 940 480':'0 0 968 640'}" role="group" aria-label="Map of the main Asia–Europe routes">${g}</svg>`;
+}
+function marker(m,pos,k=1){ if(!m) return ''; const [x,y]=pos[m.port], c=COL[m.kind], name=portName(m.port), K=n=>+(n*k).toFixed(1);
+  const shape=m.kind==='late'?`<path d="M${x} ${y-K(7)}L${x+K(6.5)} ${y+K(5)}H${x-K(6.5)}Z" fill="${c}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
+    :`<path d="M${x} ${y-K(8)}L${x+K(8)} ${y}L${x} ${y+K(8)}L${x-K(8)} ${y}Z" fill="${c}" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
   return `<g class="hold" tabindex="0" role="button" aria-expanded="false" aria-controls="hold-callout" aria-label="${name}: ${m.kind==='late'?'hold-up':'closed'}. Show what it affects.">
-    <circle class="pulse" cx="${x}" cy="${y}" r="14" fill="${c}"/><circle cx="${x}" cy="${y}" r="16" fill="${c}" opacity=".14"/>
-    <circle class="hold-hit" cx="${x}" cy="${y}" r="22" fill="transparent"/>${shape}</g>`; }
-function callout(viewMode){ const m=S().marker; if(!m) return '';
-  const [x,y]=viewMode==='map'?GEO.ports[m.port]:{CMB:[392,407],PSD:[710,403]}[m.port];
-  const l=x/968*100, t=viewMode==='map'?y/640*100:(y-150)/420*100;
-  const pos=`style="left:${l.toFixed(2)}%;top:${t.toFixed(2)}%"`;
+    <circle class="pulse" cx="${x}" cy="${y}" r="${K(14)}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${K(16)}" fill="${c}" opacity=".14"/>
+    <circle class="hold-hit" cx="${x}" cy="${y}" r="${K(22)}" fill="transparent"/>${shape}</g>`; }
+function callout(){ const m=S().marker; if(!m) return ''; const pos='';
   if(m.port==='CMB') return `<div class="callout" id="hold-callout" ${pos}><div class="t">${badge('late')}<b>FEN</b></div><h3>Far East–North Europe</h3><p>3 of this route’s 11 trips are running late. The hold-up starts at Colombo.</p><a class="lk" href="#/route/FEN">See the 3 late trips ${ic('arrow-right')}</a></div>`;
   return `<div class="callout" id="hold-callout" ${pos}><div class="t">${badge('dis')}<b>3 routes</b></div><h3>Port Said is closed</h3><p>Closed for about 24 hours after a storm. FEN, AMX and GEX can’t get through; their ships are holding at sea.</p><a class="lk" href="#/port/PSD">See everything it affects ${ic('arrow-right')}</a></div>`; }
 /* ---------- views ---------- */
@@ -525,7 +524,7 @@ function vNetwork(q){
     <section class="card" aria-labelledby="map-h">
       <div class="card-h"><h2 id="map-h">Routes, coloured by status</h2><span class="note">${S().stale?'Last known picture · 10:12 UTC':'10 of 40 ports'}</span>
         <nav class="toggle" aria-label="View"><a href="#/network" ${mode==='diagram'?'aria-current="page"':''}>Diagram</a><a href="#/network?view=map" ${mode==='map'?'aria-current="page"':''}>Map</a></nav></div>
-      <p class="swipe">Swipe sideways to see the whole network.${S().marker?' Tap the pulsing marker for details.':''}</p><div class="mapwrap ${S().stale?'stale':''}"><div class="netscroll">${mode==='map'?drawMap():drawDiagram()}</div>${callout(mode)}<div class="rtip" aria-hidden="true"></div></div>
+      <p class="swipe">${S().marker?'Tap the pulsing marker for details.':''}</p><div class="mapwrap ${S().stale?'stale':''}"><div class="netscroll">${mode==='map'?drawMap():drawDiagram()}</div>${callout()}<div class="rtip" aria-hidden="true"></div></div>
       <div class="legend">${badge('on','On time · '+counts.on)}${badge('late','Late · '+counts.late)}${badge('dis','Disrupted · '+counts.dis)}${badge('nd','No recent data · '+counts.nd)}<span class="hint">${S().marker?`<span class="hint-hold">${matchMedia('(hover:hover)').matches?'Hover':'Tap'} the pulsing marker for details. </span>`:''}${mode==='map'?'Real geography. Switch to Diagram to compare stops.':'Thin = on time. A dot on a line = that route stops there; no dot = it sails past.'}</span></div>
     </section>
     <aside class="col">
@@ -642,15 +641,18 @@ function render(){ const {parts,q}=parse(); const [a,b]=parts; let html,title;
   bindView(); syncProto();
 }
 window.addEventListener('hashchange',render);
+PH.addEventListener('change',()=>render());
 
 /* ---------- interactions ---------- */
 function bindView(){
   const wrap=$('.mapwrap',view); if(!wrap) return; const tip=$('.rtip',wrap); let last=0;
-  const sc=$('.netscroll',wrap), m=S().marker;
-  if(sc&&m&&sc.scrollWidth>sc.clientWidth){ const isMap=parse().q.get('view')==='map'; const x=isMap?GEO.ports[m.port][0]:{CMB:392,PSD:710}[m.port]; const svgW=$('svg',sc).getBoundingClientRect().width; sc.scrollLeft=Math.max(0,x/968*svgW-sc.clientWidth/2); }
   const hold=$('.hold',wrap), co=$('#hold-callout',wrap); let hideT;
   if(hold&&co){
-    const open=()=>{ clearTimeout(hideT); co.classList.add('show'); hold.setAttribute('aria-expanded','true'); hide(); };
+    const placeCo=()=>{ const w=wrap.getBoundingClientRect(), h=$('.hold-hit',hold).getBoundingClientRect(), cw=co.offsetWidth, ch=co.offsetHeight;
+      const cx=h.left+h.width/2-w.left, top=h.top-w.top, bot=h.bottom-w.top, above=top-ch-6>=0;
+      const l=Math.max(0,Math.min(w.width-cw,cx-cw/2)); co.style.left=l+'px'; co.style.top=(above?top-ch-6:bot+6)+'px';
+      co.style.transformOrigin=`${cx-l}px ${above?'100%':'0'}`; co.classList.toggle('below',!above); };
+    const open=()=>{ clearTimeout(hideT); placeCo(); co.classList.add('show'); hold.setAttribute('aria-expanded','true'); hide(); };
     const close=(now)=>{ clearTimeout(hideT); hideT=setTimeout(()=>{ co.classList.remove('show'); hold.setAttribute('aria-expanded','false'); },now?0:160); };
     const canHover=matchMedia('(hover:hover) and (pointer:fine)').matches;
     if(canHover){ hold.addEventListener('mouseenter',open); hold.addEventListener('mouseleave',()=>close()); co.addEventListener('mouseenter',open); co.addEventListener('mouseleave',()=>close()); }
@@ -660,6 +662,7 @@ function bindView(){
     hold.addEventListener('click',()=>{ wasOpen&&!canHover?close(true):open(); wasOpen=co.classList.contains('show'); });
     hold.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('a',co).focus(); } if(e.key==='Escape'){ e.stopPropagation(); close(true); } });
     co.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.stopPropagation(); close(true); hold.focus(); } });
+    document.addEventListener('pointerdown',e=>{ if(co.classList.contains('show')&&!co.contains(e.target)&&!hold.contains(e.target)) close(true); });
   }
   const place=(x,y)=>{ const w=wrap.getBoundingClientRect(), tw=tip.offsetWidth, th=tip.offsetHeight;
     let l=x-w.left-tw/2, t=y-w.top-th-14; if(t<0) t=y-w.top+18;

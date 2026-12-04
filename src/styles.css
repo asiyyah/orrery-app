@@ -95,9 +95,12 @@ svg.net .route:hover .vis,svg.net .route:focus-visible .vis{stroke-width:var(--h
 .hold .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2s var(--ease-out) infinite;opacity:0}
 .hold:focus-visible .hold-hit{stroke:var(--text);stroke-width:2}
 @keyframes pulse{0%{transform:scale(.8);opacity:.45}100%{transform:scale(2.4);opacity:0}}
-.callout{opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,calc(-100% - 22px)) scale(.97);transform-origin:50% 100%;
+.callout{opacity:0;visibility:hidden;pointer-events:none;transform:scale(.97);
   transition:opacity 150ms var(--ease-out),transform 150ms var(--ease-out),visibility 0s linear 150ms;z-index:5}
-.callout.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,calc(-100% - 22px));transition-delay:0s}
+.callout.show{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:0s}
+svg.net.v .route path,svg.net.m .route path{vector-effect:non-scaling-stroke}
+svg.net.v .lbl{font-size:14px}svg.net.v .lbl.hot{font-size:15px}
+svg.net.m .lbl{font-size:34px}svg.net.m .lbl.hot{font-size:36px}
 .callout{position:absolute;width:292px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:0 12px 28px -16px rgba(0,0,0,.3)}
 .callout .t{display:flex;gap:8px;align-items:center;font-size:12px}
 .callout .t b{font-family:var(--mono);font-weight:500}
@@ -247,9 +250,6 @@ a.ritem:hover .nm{text-decoration:underline}
   .top .scope,.top .grow{display:none}
   .top .find{order:5;width:100%}.top .find input{width:100%}
   .find input{font-size:16px}
-  .netscroll{overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
-  .netscroll::-webkit-scrollbar{display:none}
-  .netscroll svg.net{min-width:720px}
   .swipe{display:block;font-size:12px;color:var(--muted);margin:0 0 8px}
   .crumbs li:not(:last-child){display:none}
   main{padding:20px 16px 88px}
@@ -257,8 +257,7 @@ a.ritem:hover .nm{text-decoration:underline}
   .sum{text-align:left}
   .grid{grid-template-columns:minmax(0,1fr)}
   .card{padding:16px}
-  .callout{position:static;width:auto;margin-top:8px;box-shadow:none;transform:none;display:none}
-  .callout.show{display:block;transform:none}
+  .callout{width:min(292px,100%)}
   .legend .hint{display:none}
   .axis{display:none}
   .trip{grid-template-columns:minmax(0,1fr);gap:12px}
